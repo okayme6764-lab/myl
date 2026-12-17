@@ -1,0 +1,6 @@
+{
+  "name": "GRAM Airdrop",
+  "description": "Claim and withdraw GRAM tokens instantly via WalletConnect with live pricing, leaderboard, referrals, and real-time analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
