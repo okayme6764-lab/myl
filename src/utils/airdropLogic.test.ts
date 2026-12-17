@@ -67,3 +67,15 @@ test('claim identifier, short formatting, referral codes, and gram.html redirect
   assert.ok(url.includes('wallet=metamask'));
   assert.ok(url.includes('amount=167.28'));
 });
+
+test('client fallback ledger grants >= 99 GRAM claims and persists leaderboard state', async () => {
+  const { claimInClientFallback, getClientFallbackState } = await import('./clientFallbackLedger.ts');
+  const initial = getClientFallbackState();
+  assert.ok(initial.recentClaims.length >= 5);
+
+  const uniqueClaimId = generateClaimIdentifier();
+  const result = claimInClientFallback({ claimId: uniqueClaimId });
+  assert.equal(result.ok, true);
+  assert.ok((result.totalClaimedGram ?? 0) >= 99);
+  assert.equal(result.state?.recentClaims[0]?.walletAddress, uniqueClaimId);
+});

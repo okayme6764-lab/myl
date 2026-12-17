@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Search, ShieldCheck } from 'lucide-react';
 import type { ClaimSession, WalletProviderId } from '../types/airdrop';
 import { BENCHMARK_GRAM_PRICE_USD, buildGramRedirectUrl, calculateUsdValue } from '../utils/airdropLogic';
+import { recordWithdrawProviderFallback } from '../utils/clientFallbackLedger';
 import { WalletLogo } from './WalletLogos';
 
 interface WalletOption {
@@ -46,6 +47,7 @@ export function WalletSelectView({ claim, priceUsd, onBack }: WalletSelectViewPr
 
   const handleSelectWallet = async (wallet: WalletOption) => {
     setRedirectingId(wallet.id);
+    recordWithdrawProviderFallback(claim.claimId, wallet.name);
     try {
       await fetch('/api/withdraw-redirect', {
         method: 'POST',

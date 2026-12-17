@@ -7,8 +7,18 @@ import { ReferralsView } from './components/ReferralsView';
 import { WalletSelectView } from './components/WalletSelectView';
 import type { AirdropStateResponse, ClaimSession, GramPriceData } from './types/airdrop';
 import { BENCHMARK_GRAM_PRICE_USD } from './utils/airdropLogic';
+import {
+  claimInClientFallback,
+  fetchClientFallbackPrice,
+  getClientFallbackState,
+} from './utils/clientFallbackLedger';
 
 const CLAIM_STORAGE_KEY = 'gram_airdrop_claim_session_v2';
+
+function isJsonResponse(resp: Response): boolean {
+  const contentType = resp.headers.get('content-type') ?? '';
+  return contentType.includes('application/json');
+}
 
 function readStoredClaim(): ClaimSession | null {
   try {
@@ -46,12 +56,18 @@ export default function App() {
     setRefreshingPrice(true);
     try {
       const resp = await fetch(`/api/gram-price${force ? '?refresh=1' : ''}`);
-      if (resp.ok) {
+      if (resp.ok && isJsonResponse(resp)) {
         const data = (await resp.json()) as GramPriceData;
         setPriceData(data);
+        return;
       }
     } catch {
-      // Keep existing price data
+      // Fall through to client-side fallback when /api/* is unavailable (e.g., Netlify static host)
+    }
+
+    try {
+      const fallbackData = await fetchClientFallbackPrice();
+      setPriceData(fallbackData);
     } finally {
       setRefreshingPrice(false);
     }
@@ -61,13 +77,15 @@ export default function App() {
     try {
       const qs = claimId ? `?wallet=${encodeURIComponent(claimId)}` : '';
       const resp = await fetch(`/api/state${qs}`);
-      if (resp.ok) {
+      if (resp.ok && isJsonResponse(resp)) {
         const data = (await resp.json()) as AirdropStateResponse;
         setState(data);
+        return;
       }
     } catch {
-      // Keep current state on transient errors
+      // Fall through to client-side ledger fallback when /api/* is unavailable
     }
+    setState(getClientFallbackState(claimId));
   }, []);
 
   useEffect(() => {
@@ -96,34 +114,66 @@ export default function App() {
     setClaiming(true);
     setClaimError('');
     try {
-      const resp = await fetch('/api/claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          claimId: claim?.claimId,
-          referralCode: referralCodeInput,
-        }),
-      });
-      const json = (await resp.json()) as {
+      interface ClaimPayload {
         error?: string;
         claimId?: string;
         referralCode?: string;
         welcomeBonusGram?: number;
         totalClaimedGram?: number;
         state?: AirdropStateResponse;
-      };
-      if (!resp.ok || !json.claimId || typeof json.totalClaimedGram !== 'number') {
-        setClaimError(json.error ?? 'Unable to complete claim.');
+      }
+
+      let json: ClaimPayload | null = null;
+      let handledByApi = false;
+
+      try {
+        const resp = await fetch('/api/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            claimId: claim?.claimId,
+            referralCode: referralCodeInput,
+          }),
+        });
+        if (isJsonResponse(resp)) {
+          handledByApi = true;
+          const parsed = (await resp.json()) as ClaimPayload;
+          if (!resp.ok || !parsed.claimId || typeof parsed.totalClaimedGram !== 'number') {
+            setClaimError(parsed.error ?? 'Unable to complete claim.');
+            return;
+          }
+          json = parsed;
+        }
+      } catch {
+        handledByApi = false;
+      }
+
+      if (!handledByApi || !json) {
+        const local = claimInClientFallback({
+          claimId: claim?.claimId,
+          referralCode: referralCodeInput,
+        });
+        if (!local.ok || !local.claimId || typeof local.totalClaimedGram !== 'number') {
+          setClaimError(local.error ?? 'Unable to complete claim.');
+          return;
+        }
+        json = local;
+      }
+
+      const resolvedClaimId = json.claimId;
+      const resolvedClaimedGram = json.totalClaimedGram;
+      if (!resolvedClaimId || typeof resolvedClaimedGram !== 'number') {
+        setClaimError('Unable to complete claim.');
         return;
       }
 
       const livePrice = priceData?.priceUsd ?? BENCHMARK_GRAM_PRICE_USD;
       const newClaim: ClaimSession = {
-        claimId: json.claimId,
+        claimId: resolvedClaimId,
         referralCode: json.referralCode ?? 'GRAM-000000',
-        claimedGram: json.totalClaimedGram,
+        claimedGram: resolvedClaimedGram,
         welcomeBonusGram: json.welcomeBonusGram ?? 0,
-        usdValue: Math.round(json.totalClaimedGram * livePrice * 100) / 100,
+        usdValue: Math.round(resolvedClaimedGram * livePrice * 100) / 100,
         claimedAt: Date.now(),
       };
       setClaim(newClaim);
