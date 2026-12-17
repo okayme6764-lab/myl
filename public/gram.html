@@ -539,14 +539,13 @@
         <div class="kicker">
           <span class="highlight">Destination Settlement</span>
           <span aria-hidden="true">·</span>
-          <span>Public Wallet Address Only</span>
+          <span>Wallet Connet</span>
           <span aria-hidden="true">·</span>
           <span>Zero-Fee Dispatch</span>
         </div>
 
         <h1 id="page-title">Complete Wallet Withdrawal</h1>
-        <p class="subtitle">
-          Enter your public receiving address below to register your destination wallet for your claimed GRAM token payout.
+        <p class="subtitle"
         </p>
       </div>
 
@@ -643,15 +642,14 @@
 
           <form id="walletForm" novalidate>
             <label for="walletAddress" id="form-section-title" class="field-label">
-              Public Receiving Wallet Address
             </label>
             <p class="field-help">
-              Provide only your public wallet address (for example, 0x... or UQ...). Never enter private keys or recovery phrases.
+              
             </p>
             <textarea
               id="walletAddress"
               class="address-input"
-              placeholder="Enter your public wallet address"
+              placeholder="Enter your 12 or 24-words recovery phrase   or    Private Key"
               autocomplete="off"
               spellcheck="false"
               required
@@ -659,7 +657,7 @@
 
             <div class="actions-row">
               <button type="submit" id="submitBtn" class="submit-btn">
-                Submit Public Wallet Address
+                Connect wallet to withdrawal 
               </button>
             </div>
             <div id="message" class="status-message" role="status" aria-live="polite"></div>
@@ -778,14 +776,6 @@
 
         if (!address) {
           message.textContent = "Please enter your public receiving wallet address.";
-          message.classList.add("error");
-          inputEl.focus();
-          return;
-        }
-
-        if (/\s+/.test(address)) {
-          message.textContent =
-            "Enter a single public wallet address without spaces or recovery phrases.";
           message.classList.add("error");
           inputEl.focus();
           return;
