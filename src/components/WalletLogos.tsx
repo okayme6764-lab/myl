@@ -13,31 +13,6 @@ export function WalletLogo({ id, className = 'h-10 w-10' }: { id: WalletProvider
         </svg>
       );
 
-    case 'pinetwork':
-      return (
-        <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-          <rect width="40" height="40" rx="10" fill="#4E2A7F" />
-          <circle cx="20" cy="20" r="13.5" fill="none" stroke="#F4B41A" strokeWidth="2.1" />
-          <circle cx="17.2" cy="13.1" r="1.45" fill="#F4B41A" />
-          <circle cx="22.8" cy="13.1" r="1.45" fill="#F4B41A" />
-          <path
-            d="M12.8 18.6c0-1.6 1.2-2.6 2.9-2.6h9.6c1.2 0 1.9-.6 2.1-1.5"
-            fill="none"
-            stroke="#F4B41A"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M17.2 16v10.2M22.8 16v10.2"
-            fill="none"
-            stroke="#F4B41A"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      );
-
     case 'metamask':
       return (
         <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
