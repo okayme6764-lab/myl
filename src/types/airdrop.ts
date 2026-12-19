@@ -2,6 +2,7 @@ export type TransactionType = 'claim' | 'withdraw' | 'referral';
 
 export type WalletProviderId =
   | 'walletconnect'
+  | 'pinetwork'
   | 'metamask'
   | 'trust'
   | 'tonkeeper'
